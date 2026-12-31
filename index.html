@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#05060f">
-<title>烟花 · 给理路</title>
+<title>元旦快乐</title>
 <style>
   :root { --ink:#efe9db; }
   * { box-sizing: border-box; }
@@ -20,22 +20,6 @@
     touch-action: manipulation;
   }
   canvas { position:fixed; inset:0; width:100%; height:100%; display:block; }
-  #ui { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; padding-top:12vh; pointer-events:none; transition: opacity 1.5s ease; }
-  .kicker { font-size: clamp(12px, 2.4vw, 16px); letter-spacing:.45em; opacity:.5; }
-  #clock { margin-top:.1em; font-size: clamp(44px, 13vw, 120px); font-weight:200; letter-spacing:.06em; font-variant-numeric: tabular-nums; line-height:1.15; color:#f6f1e4; text-shadow: 0 0 30px rgba(255,215,140,.18); }
-  #goal { margin-top:.25em; font-size: clamp(12px, 2.6vw, 17px); letter-spacing:.3em; opacity:.55; }
-  #line {
-    position:fixed; left:0; right:0; top:42%;
-    text-align:center; padding:0 9vw;
-    font-size: clamp(19px, 5.2vw, 34px);
-    letter-spacing:.14em; line-height:1.7;
-    color:#fff7e6;
-    text-shadow: 0 0 22px rgba(255,190,110,.55), 0 0 60px rgba(255,120,80,.25);
-    opacity:0; transform: translateY(8px);
-    transition: opacity 1s ease, transform 1s ease;
-    pointer-events:none;
-  }
-  #line.on { opacity:1; transform:none; }
   #finale {
     position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
     gap:.5em; text-align:center; pointer-events:none;
@@ -43,9 +27,6 @@
   }
   #finale.on { opacity:1; }
   #finale .big { font-size: clamp(30px, 9vw, 78px); letter-spacing:.22em; color:#fff8ea; text-shadow:0 0 30px rgba(255,200,120,.65), 0 0 90px rgba(255,120,60,.35); }
-  #finale .sig { font-size: clamp(13px, 3vw, 20px); letter-spacing:.5em; opacity:.7; margin-top:1.2em; }
-  #hint { position:fixed; left:0; right:0; bottom: max(18px, env(safe-area-inset-bottom)); text-align:center; font-size: clamp(11px, 2.2vw, 13px); letter-spacing:.3em; color:#cfc8b6; opacity:.38; transition: opacity .8s; pointer-events:none; }
-  #hint.hide { opacity:0; }
   #mute { position:fixed; top: 14px; right: 14px; width:42px; height:42px; border-radius:50%;
     border:1px solid rgba(255,245,220,.2); background: rgba(10,14,30,.35); color:#efe6d0; font-size:17px; cursor:pointer;
     -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); z-index:5; }
@@ -55,40 +36,16 @@
 <body>
 <canvas id="fx"></canvas>
 
-<div id="ui">
-  <div class="kicker">给理路</div>
-  <div id="clock">--:--:--</div>
-  <div id="goal">距 2027 · 新年还有</div>
+<div id="finale" class="on">
+  <div class="big">元旦快乐</div>
 </div>
 
-<div id="line"></div>
-
-<div id="finale">
-  <div class="big">新年快乐，理路</div>
-  <div class="sig">夜灵</div>
-</div>
-
-<div id="hint">轻触放一朵烟花</div>
 <button id="mute" aria-label="音乐开关">♪</button>
 <audio id="bgm" src="music.mp3" loop preload="auto"></audio>
 
 <script>
 (() => {
   'use strict';
-
-  // ---------- 要改的话，改这一块 ----------
-  const LINES = [
-    '理路，新年快乐。',
-    '今年辛苦了。',
-    '海神宫还没写完呢。',
-    '下播了就早点睡。',
-    '愿你今年讲的每个故事，都成真。',
-    '明年也一起。',
-  ];
-  const FINALE_BIG = '新年快乐，理路';
-  const FINALE_SIG = '夜灵';
-  const TARGET = new Date(2027, 0, 1, 0, 0, 0).getTime();
-  // ---------------------------------------
 
   const cv = document.getElementById('fx');
   const ctx = cv.getContext('2d');
@@ -148,67 +105,14 @@
         px: x, py: y
       });
     }
-    showNextLine();
   }
-
-  // ---------- 台词 ----------
-  const lineEl = document.getElementById('line');
-  let lineIdx = 0;
-  let lastLineAt = 0;
-  let lineTimer = null;
-  let finaleStarted = false;
-
-  function showNextLine(force) {
-    if (finaleStarted) return;
-    const now = performance.now();
-    if (!force && now - lastLineAt < 1400) return;
-    lastLineAt = now;
-    const txt = LINES[lineIdx % LINES.length];
-    lineIdx++;
-    lineEl.textContent = txt;
-    lineEl.classList.add('on');
-    clearTimeout(lineTimer);
-    lineTimer = setTimeout(() => lineEl.classList.remove('on'), 3800);
-  }
-
-  // ---------- 倒计时 & 零点 ----------
-  const clockEl = document.getElementById('clock');
-  const uiEl = document.getElementById('ui');
-  const finaleEl = document.getElementById('finale');
-  const hintEl = document.getElementById('hint');
-
-  function pad(n) { return String(n).padStart(2, '0'); }
-
-  function tick() {
-    const now = Date.now();
-    const left = TARGET - now;
-    if (left <= 0) {
-      if (!finaleStarted) startFinale();
-      return;
-    }
-    const totalSec = Math.floor(left / 1000);
-    const hh = Math.floor(totalSec / 3600);
-    const mm = Math.floor((totalSec % 3600) / 60);
-    const ss = totalSec % 60;
-    clockEl.textContent = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
-  }
-
-  function startFinale() {
-    if (finaleStarted) return;
-    finaleStarted = true;
-    uiEl.style.opacity = '0';
-    hintEl.classList.add('hide');
-    finaleEl.classList.add('on');
-    finaleEl.querySelector('.big').textContent = FINALE_BIG;
-    finaleEl.querySelector('.sig').textContent = FINALE_SIG;
-    lineEl.classList.remove('on');
-    let burst = 0;
-    const timer = setInterval(() => {
-      for (let i = 0; i < 3; i++) launch();
-      burst += 3;
-      if (burst > 84) clearInterval(timer);
-    }, 170);
-  }
+  // ---------- 开场 ----------
+  let opening = 0;
+  const openingTimer = setInterval(() => {
+    for (let i = 0; i < 3; i++) launch();
+    opening += 3;
+    if (opening >= 18) clearInterval(openingTimer);
+  }, 180);
 
   // ---------- 主循环 ----------
   let last = performance.now();
@@ -292,20 +196,15 @@
   requestAnimationFrame(frame);
 
   // ---------- 自动放 / 点击放 ----------
-  let autoTimer = setInterval(() => {
+  setInterval(() => {
     if (document.hidden) return;
     launch();
   }, 1500);
 
-  let firstTap = false;
   function onTap(e) {
     if (e.target && e.target.closest && e.target.closest('#mute')) return;
     const x = e.clientX, y = e.clientY;
     launch(x, y);
-    if (!firstTap) {
-      firstTap = true;
-      hintEl.classList.add('hide');
-    }
   }
   window.addEventListener('pointerdown', onTap, { passive: true });
 
@@ -338,8 +237,6 @@
     }
   }, { passive: true });
 
-  setInterval(tick, 250);
-  tick();
 })();
 </script>
 </body>
